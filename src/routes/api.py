@@ -113,7 +113,7 @@ async def divider_resistors(request: ResistorDivRequest) -> dict[str, Any]:
     Raises
     ------
     HTTPException
-        If calculation fails unexpectedly (500).
+        If no pair is feasible (422) or calculation fails unexpectedly (500).
     """
     try:
         r1, r2, error, current = calculate_divider_resistors(
@@ -130,5 +130,7 @@ async def divider_resistors(request: ResistorDivRequest) -> dict[str, Any]:
                 "current": current,
             },
         }
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
