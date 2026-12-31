@@ -24,6 +24,11 @@ def find_resistor_values(
     -------
     tuple[float, float, float, float]
         A tuple of (best_r1, best_r2, best_error, current).
+
+    Raises
+    ------
+    ValueError
+        If no available pair satisfies the current limit.
     """
 
     best_r1: float = 0  # Best value for R1 (resistor 1)
@@ -59,6 +64,10 @@ def find_resistor_values(
                 best_error = error  # Update best error
                 best_r1 = r1  # Update best R1 value
                 best_r2 = r2  # Update best R2 value
+
+    if best_error == float("inf"):
+        message = "No E24 pair in the available range satisfies the current limit."
+        raise ValueError(message)
 
     # Calculate the current through the voltage divider
     current: float = vin / (best_r1 + best_r2)

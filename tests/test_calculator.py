@@ -85,3 +85,18 @@ def test_api_divider_resistors():
     assert data["status"] == "success"
     assert "r1" in data["data"]
     assert "r2" in data["data"]
+
+def test_unattainable_current_limit():
+    with pytest.raises(ValueError, match="No E24 pair"):
+        find_resistor_values(5.0, 2.5, 0.001)
+    response = client.post(
+        "/api/divider-resistors",
+        json={"vin": 5.0, "vout": 2.5, "maximum_current": 0.001},
+    )
+    assert response.status_code == 422
+    assert "No E24 pair" in response.json()["message"]
+
+
+def test_maximum_e24_pair_is_feasible_at_boundary():
+    r1, r2, error, _ = find_resistor_values(1.82, 0.91, 0.001)
+    assert (r1, r2, error) == (910000, 910000, 0)
