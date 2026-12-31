@@ -1,5 +1,8 @@
 """Find optimal parallel resistor pairs from standard E24 series."""
 
+import re
+from decimal import Decimal
+
 from src.core.common import convert_to_shorthand
 from src.core.e24_resistor_values import all_resistor_values
 
@@ -60,7 +63,7 @@ def find_best_parallel_combination(target_value: float) -> tuple[float, float, f
     return best_r1, best_r2, best_error
 
 
-def convert_resistor_value(resistor_str: str) -> int:
+def convert_resistor_value(resistor_str: str) -> float:
     """Convert a resistor value from shorthand notation to numerical value.
 
     This function supports standard SI suffixes such as 'k' (kilo), 'm' (mega), and 'g' (giga).
@@ -72,7 +75,7 @@ def convert_resistor_value(resistor_str: str) -> int:
 
     Returns
     -------
-    int
+    float
         The numerical value of the resistor (in ohms).
 
     Raises
@@ -91,24 +94,20 @@ def convert_resistor_value(resistor_str: str) -> int:
     # Remove spaces and standardize the format (lowercase)
     resistor_str = resistor_str.replace(" ", "").lower()
 
-    # If there is no suffix, simply convert the string to a float and return as an integer
-    if resistor_str.isdigit():
-        return int(float(resistor_str))
+    # A multiplier may replace the decimal point (4k7) or follow it (4.7k).
+    match = re.fullmatch(r"([0-9]+(?:[.][0-9]*)?|[.][0-9]+)([kmgr]?)", resistor_str)
+    if match:
+        number, suffix = match.groups()
+    else:
+        embedded = re.fullmatch(r"([0-9]*)([kmgr])([0-9]+)", resistor_str)
+        if not embedded:
+            message = f"Invalid resistor value: {resistor_str}"
+            raise ValueError(message)
+        whole, suffix, fraction = embedded.groups()
+        number = f"{whole}.{fraction}"
 
-    # Search for the suffix and apply the appropriate multiplier
-    for suffix, multiplier in suffix_multipliers.items():
-        if suffix in resistor_str:
-            # Handle decimal values by splitting the string
-            if "." in resistor_str:
-                value_str = resistor_str.split(suffix)[0]
-                return int(float(value_str) * multiplier)
-            else:
-                # Handle integer values by inserting a decimal point before applying multiplier
-                value_str = resistor_str.replace(suffix, ".")
-                return int(float(value_str) * multiplier)
-
-    # Raise an error if no valid suffix is found
-    raise ValueError(f"Invalid resistor value: {resistor_str}")
+    # Apply the scale before converting to float to preserve e.g. 1.001k.
+    return float(Decimal(number) * suffix_multipliers.get(suffix, 1))
 
 
 # Example usage

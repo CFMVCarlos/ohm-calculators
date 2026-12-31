@@ -36,6 +36,21 @@ def test_shorthand_conversions():
     assert convert_resistor_value("10R") == 10.0
 
 
+@pytest.mark.parametrize(
+    ("notation", "expected"),
+    [("2R2", 2.2), ("0R47", 0.47), ("R47", 0.47), ("2.2", 2.2),
+     ("1.001k", 1001), ("4.7 k", 4700), ("1M5", 1500000)],
+)
+def test_resistance_precision(notation, expected):
+    assert convert_resistor_value(notation) == expected
+
+
+@pytest.mark.parametrize("notation", ["4.7kXYZ", "2.2R5", "1kk", "R", ""])
+def test_invalid_resistance(notation):
+    with pytest.raises(ValueError, match="Invalid resistor value"):
+        convert_resistor_value(notation)
+
+
 def test_parallel_combination():
     r1, r2, error = find_best_parallel_combination(500.0)
     assert r1 > 0
